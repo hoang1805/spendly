@@ -3,6 +3,7 @@
   import EntityEditor from '../components/EntityEditor.svelte'
   import RecurringEditor from '../components/RecurringEditor.svelte'
   import BackupSection from '../components/BackupSection.svelte'
+  import SecuritySection from '../components/SecuritySection.svelte'
   import { data, reload, categoryById, fundById } from '../lib/state.svelte.js'
   import { setSetting } from '../lib/db.js'
   import { formatVND } from '../lib/money.js'
@@ -64,7 +65,7 @@
     {/if}
   </div>
 
-  <div id="security"></div>
+  <SecuritySection />
   <BackupSection />
 </section>
 

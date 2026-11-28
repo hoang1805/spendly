@@ -6,6 +6,7 @@
   import Icon from './components/Icon.svelte'
   import TxForm from './components/TxForm.svelte'
   import PendingSheet from './components/PendingSheet.svelte'
+  import LockScreen from './components/LockScreen.svelte'
   import Calendar from './screens/Calendar.svelte'
   import Stats from './screens/Stats.svelte'
   import Funds from './screens/Funds.svelte'
@@ -22,8 +23,15 @@
   })
 
   onMount(() => {
-    init().then(() => (ready = true))
-    const onVis = () => document.visibilityState === 'visible' && refreshRecurring()
+    init().then(() => {
+      ui.locked = !!data.settings.pinHash
+      ready = true
+    })
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') {
+        if (data.settings.pinHash) (ui.locked = true), (ui.form = null), (ui.pendingOpen = false)
+      } else refreshRecurring()
+    }
     document.addEventListener('visibilitychange', onVis)
     return () => document.removeEventListener('visibilitychange', onVis)
   })
@@ -31,7 +39,9 @@
   const Screen = $derived(TABS.find((t) => t[0] === ui.tab)[3])
 </script>
 
-{#if ready}
+{#if ready && ui.locked}
+  <LockScreen onunlock={() => (ui.locked = false)} />
+{:else if ready}
   {#if data.pending.length}
     <button class="banner" onclick={() => (ui.pendingOpen = true)}>
       <Icon name="bell" size={18} /> {data.pending.length} khoản định kỳ chờ xác nhận
