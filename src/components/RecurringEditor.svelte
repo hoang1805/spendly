@@ -15,7 +15,7 @@
   let f = $state({
     kind: 'expense', amount: 0, categoryId: null, note: '', fundId: null, allocations: [],
     freq: 'monthly', weekday: 1, day: Number(today().slice(8)), month: Number(today().slice(5, 7)),
-    startDate: today(), endDate: '', active: true, ...(rule ? $state.snapshot(rule) : {}),
+    startDate: today(), endDate: '', active: true, id: crypto.randomUUID(), ...(rule ? $state.snapshot(rule) : {}),
   })
   f.endDate ??= ''
 
@@ -41,7 +41,7 @@
     if (error) return
     const v = $state.snapshot(f)
     const row = {
-      ...(rule ?? newRuleDefaults(v.startDate)), id: rule?.id, kind: v.kind, amount: v.amount, categoryId: v.categoryId, note: v.note.trim(),
+      ...(rule ? $state.snapshot(rule) : newRuleDefaults(v.startDate)), id: v.id, kind: v.kind, amount: v.amount, categoryId: v.categoryId, note: v.note.trim(),
       freq: v.freq, weekday: Number(v.weekday), day: Number(v.day), month: Number(v.month), startDate: v.startDate, endDate: v.endDate || null, active: v.active,
       ...(v.kind === 'income'
         ? { allocations: splitMode ? v.allocations.filter((a) => a.amount > 0) : [{ fundId: funds[0].id, amount: v.amount }], fundId: null }

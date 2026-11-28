@@ -14,6 +14,7 @@
     if (!form) return (f = null)
     const tx = form.tx ?? {}
     f = {
+      id: tx.id ?? crypto.randomUUID(),
       kind: tx.kind ?? form.kind ?? 'expense',
       amount: tx.amount ?? 0,
       date: tx.date ?? form.date ?? ui.selectedDate,
@@ -54,7 +55,7 @@
     e.preventDefault()
     if (error) return
     const old = ui.form.tx ?? {}
-    const base = { id: old.id, createdAt: old.createdAt, recurringId: old.recurringId ?? null, kind: f.kind, amount: f.amount, date: f.date, note: f.note.trim() }
+    const base = { id: f.id, createdAt: old.createdAt, recurringId: old.recurringId ?? null, kind: f.kind, amount: f.amount, date: f.date, note: f.note.trim() }
     const row =
       f.kind === 'transfer' ? { ...base, categoryId: null, fromFundId: f.fromFundId, toFundId: f.toFundId }
       : f.kind === 'expense' ? { ...base, categoryId: f.categoryId, fundId: f.fundId }

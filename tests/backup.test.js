@@ -47,3 +47,12 @@ test('validateBackup accepts a real export', async () => {
   const d = await exportData()
   expect(() => validateBackup(d)).not.toThrow()
 })
+
+test('rejects rows that would crash the app after import', async () => {
+  const d = await exportData()
+  const before = await all('transactions')
+  await expect(importData({ ...d, recurring: [{ id: 'r', kind: 'expense', amount: 1 }] })).rejects.toThrow()
+  await expect(importData({ ...d, pending: [{ id: 'p', recurringId: 'r' }] })).rejects.toThrow()
+  await expect(importData({ ...d, transactions: [{ id: 't', kind: 'expense', amount: 1, date: '2026-13-01' }] })).rejects.toThrow()
+  expect(await all('transactions')).toEqual(before)
+})

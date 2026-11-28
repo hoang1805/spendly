@@ -10,6 +10,7 @@
   const COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647', '#1e40af', '#a16207', '#0891b2', '#64748b']
 
   const isFund = kind === 'fund'
+  const id = item?.id ?? crypto.randomUUID()
   let f = $state({ name: item?.name ?? '', icon: item?.icon ?? (isFund ? '💰' : '➕'), color: item?.color ?? COLORS[0], percent: item?.percent ?? '' })
   let inUse = $state(true)
   $effect(() => { if (item) isInUse(isFund ? 'fund' : 'category', item.id).then((v) => (inUse = v)) })
@@ -22,7 +23,7 @@
   async function submit(e) {
     e.preventDefault()
     if (error) return
-    const row = { ...(item ?? { hidden: false, order: siblings.length ? Math.max(...siblings.map((s) => s.order ?? 0)) + 1 : 0 }), name: f.name.trim(), icon: f.icon.trim() || '•', color: f.color }
+    const row = { id, ...(item ?? { hidden: false, order: siblings.length ? Math.max(...siblings.map((s) => s.order ?? 0)) + 1 : 0 }), name: f.name.trim(), icon: f.icon.trim() || '•', color: f.color }
     if (isFund) row.percent = pct
     else row.kind = kind
     await save(store, $state.snapshot(row))

@@ -28,10 +28,12 @@ export async function processRecurring(todayKey) {
   const d = await db()
   let added = 0
   for (const rule of await d.getAll('recurring')) {
-    if (!rule.active || rule.generatedThrough >= todayKey) continue
+    if (rule.generatedThrough >= todayKey) continue
     const tx = d.transaction(['recurring', 'pending'], 'readwrite')
     const fresh = await tx.objectStore('recurring').get(rule.id)
-    const dates = occurrences(fresh, fresh.generatedThrough, todayKey)
+    if (!fresh) continue
+    // A paused rule still advances, so turning it back on doesn't backfill the paused period.
+    const dates = fresh.active ? occurrences(fresh, fresh.generatedThrough, todayKey) : []
     const share = fresh.kind === 'income' ? { allocations: fresh.allocations } : { fundId: fresh.fundId }
     for (const dueDate of dates) tx.objectStore('pending').put({ id: crypto.randomUUID(), recurringId: fresh.id, dueDate, amount: fresh.amount, ...share })
     tx.objectStore('recurring').put({ ...fresh, generatedThrough: todayKey })

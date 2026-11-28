@@ -3,7 +3,7 @@ import { processRecurring } from './recurring.js'
 import { monthOf, today } from './dates.js'
 
 export const data = $state({ funds: [], categories: [], transactions: [], recurring: [], pending: [], settings: {} })
-export const ui = $state({ tab: 'calendar', selectedDate: today(), month: monthOf(today()), locked: false, form: null, pendingOpen: false })
+export const ui = $state({ today: today(), tab: 'calendar', selectedDate: today(), month: monthOf(today()), locked: false, form: null, pendingOpen: false })
 
 export async function reload() {
   const [funds, categories, transactions, recurring, pending, settings] = await Promise.all([
@@ -12,9 +12,21 @@ export async function reload() {
   Object.assign(data, { funds, categories, transactions, recurring, pending, settings })
 }
 
+// iOS resumes home-screen apps without reloading, so "today" must be re-read.
+export function refreshToday() {
+  const t = today()
+  if (t === ui.today) return
+  if (ui.selectedDate === ui.today) (ui.selectedDate = t), (ui.month = monthOf(t))
+  ui.today = t
+}
+
 export async function refreshRecurring() {
-  await processRecurring(today())
-  await reload()
+  // Always reload, even if processing fails: settings (incl. the PIN) must be loaded.
+  try {
+    await processRecurring(today())
+  } finally {
+    await reload()
+  }
 }
 
 export async function init() {

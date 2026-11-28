@@ -50,3 +50,11 @@ test('a rule started in the past produces past occurrences; inactive rules produ
   expect(await processRecurring(todayKey)).toBe(10)
   expect((await all('pending'))[0].allocations).toEqual([{ fundId: 'f', amount: 5 }])
 })
+
+test('a paused rule does not backfill the paused period when turned back on', async () => {
+  const r = await save('recurring', { kind: 'expense', amount: 1, fundId: 'f', freq: 'daily', startDate: '2026-08-01', endDate: null, generatedThrough: '2026-08-31', active: false })
+  expect(await processRecurring('2026-11-27')).toBe(0)
+  await save('recurring', { ...(await all('recurring'))[0], active: true })
+  expect(await processRecurring('2026-11-28')).toBe(1)
+  expect(r.id).toBeTruthy()
+})

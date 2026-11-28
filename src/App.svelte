@@ -1,8 +1,8 @@
 <script>
   import { onMount } from 'svelte'
   import { useRegisterSW } from 'virtual:pwa-register/svelte'
-  import { data, ui, init, refreshRecurring } from './lib/state.svelte.js'
-  import { addDays, today } from './lib/dates.js'
+  import { data, ui, init, refreshRecurring, refreshToday } from './lib/state.svelte.js'
+  import { addDays } from './lib/dates.js'
   import Icon from './components/Icon.svelte'
   import TxForm from './components/TxForm.svelte'
   import PendingSheet from './components/PendingSheet.svelte'
@@ -16,21 +16,23 @@
   const { needRefresh, updateServiceWorker } = useRegisterSW()
   let ready = $state(false)
   let remindHidden = $state(false)
-  const needBackup = $derived(data.transactions.length > 0 && (!data.settings.lastBackupAt || data.settings.lastBackupAt < addDays(today(), -30)))
+  const needBackup = $derived(data.transactions.length > 0 && (!data.settings.lastBackupAt || data.settings.lastBackupAt < addDays(ui.today, -30)))
 
   $effect(() => {
     document.documentElement.dataset.theme = data.settings.theme ?? 'system'
   })
 
   onMount(() => {
-    init().then(() => {
-      ui.locked = !!data.settings.pinHash
-      ready = true
-    })
+    init()
+      .catch((e) => alert('Có lỗi khi tải dữ liệu: ' + e.message + '. Bạn có thể nhập lại file sao lưu trong Cài đặt.'))
+      .finally(() => {
+        ui.locked = !!data.settings.pinHash
+        ready = true
+      })
     const onVis = () => {
       if (document.visibilityState === 'hidden') {
         if (data.settings.pinHash) (ui.locked = true), (ui.form = null), (ui.pendingOpen = false)
-      } else refreshRecurring()
+      } else refreshToday(), refreshRecurring()
     }
     document.addEventListener('visibilitychange', onVis)
     return () => document.removeEventListener('visibilitychange', onVis)

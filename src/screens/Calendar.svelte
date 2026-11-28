@@ -2,7 +2,7 @@
   import Icon from '../components/Icon.svelte'
   import TxItem from '../components/TxItem.svelte'
   import { data, ui } from '../lib/state.svelte.js'
-  import { monthGrid, formatDayTitle, today, monthOf } from '../lib/dates.js'
+  import { monthGrid, formatDayTitle, monthOf } from '../lib/dates.js'
   import { dayTotals, monthStats } from '../lib/ledger.js'
   import { shortVND, formatVND } from '../lib/money.js'
 
@@ -12,7 +12,7 @@
   const month = $derived(monthStats(data.transactions, ui.month))
   const dayTxs = $derived(data.transactions.filter((t) => t.date === ui.selectedDate).sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)))
   const dayNet = $derived(dayTxs.reduce((s, t) => s + (t.kind === 'income' ? t.amount : t.kind === 'expense' ? -t.amount : 0), 0))
-  const todayKey = today()
+  const todayKey = $derived(ui.today)
 
   function shift(n) {
     const d = new Date(y, m - 1 + n, 1)

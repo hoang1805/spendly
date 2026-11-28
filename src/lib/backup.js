@@ -18,7 +18,11 @@ export function validateBackup(obj) {
   if (obj.version !== 1) bad('phiên bản không được hỗ trợ')
   for (const s of STORES) if (!Array.isArray(obj[s])) bad(`thiếu dữ liệu "${s}"`)
   for (const s of STORES) if (obj[s].some((r) => !r || typeof r.id !== 'string')) bad(`dữ liệu "${s}" bị hỏng`)
-  if (obj.transactions.some((t) => !t.kind || !/^\d{4}-\d{2}-\d{2}$/.test(t.date) || !Number.isFinite(t.amount))) bad('giao dịch bị hỏng')
+  const isDate = (k) => typeof k === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(k)
+  const isAmt = (n) => Number.isFinite(n)
+  if (obj.transactions.some((t) => !['income', 'expense', 'transfer'].includes(t.kind) || !isDate(t.date) || !isAmt(t.amount))) bad('giao dịch bị hỏng')
+  if (obj.recurring.some((r) => !['income', 'expense'].includes(r.kind) || !['daily', 'weekly', 'monthly', 'yearly'].includes(r.freq) || !isDate(r.startDate) || !isDate(r.generatedThrough) || !isAmt(r.amount))) bad('khoản định kỳ bị hỏng')
+  if (obj.pending.some((p) => !isDate(p.dueDate) || typeof p.recurringId !== 'string' || !isAmt(p.amount))) bad('khoản chờ xác nhận bị hỏng')
   if (obj.settings && typeof obj.settings !== 'object') bad('cài đặt bị hỏng')
 }
 
