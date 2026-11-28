@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { useRegisterSW } from 'virtual:pwa-register/svelte'
   import { data, ui, init, refreshRecurring } from './lib/state.svelte.js'
+  import { addDays, today } from './lib/dates.js'
   import Icon from './components/Icon.svelte'
   import TxForm from './components/TxForm.svelte'
   import PendingSheet from './components/PendingSheet.svelte'
@@ -13,6 +14,8 @@
   const TABS = [['calendar', 'Lịch', 'calendar', Calendar], ['stats', 'Thống kê', 'chart', Stats], ['funds', 'Quỹ', 'wallet', Funds], ['settings', 'Cài đặt', 'settings', Settings]]
   const { needRefresh, updateServiceWorker } = useRegisterSW()
   let ready = $state(false)
+  let remindHidden = $state(false)
+  const needBackup = $derived(data.transactions.length > 0 && (!data.settings.lastBackupAt || data.settings.lastBackupAt < addDays(today(), -30)))
 
   $effect(() => {
     document.documentElement.dataset.theme = data.settings.theme ?? 'system'
@@ -33,6 +36,15 @@
     <button class="banner" onclick={() => (ui.pendingOpen = true)}>
       <Icon name="bell" size={18} /> {data.pending.length} khoản định kỳ chờ xác nhận
     </button>
+  {/if}
+
+  {#if needBackup && !remindHidden}
+    <div class="remind" role="status">
+      <button class="go" onclick={() => { ui.tab = 'settings'; remindHidden = true }}>
+        {data.settings.lastBackupAt ? 'Đã hơn 30 ngày chưa sao lưu.' : 'Bạn chưa sao lưu dữ liệu lần nào.'} <u>Sao lưu ngay</u>
+      </button>
+      <button class="icon-btn" aria-label="Ẩn nhắc nhở" onclick={() => (remindHidden = true)}><Icon name="x" size={18} /></button>
+    </div>
   {/if}
 
   <main><Screen /></main>
@@ -74,6 +86,10 @@
     position: sticky; top: 0; z-index: 20; width: 100%; min-height: 44px; border: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
     padding: calc(env(safe-area-inset-top) + 8px) 16px 8px; background: var(--primary); color: var(--on-primary); font-weight: 600; font-size: 14px;
   }
+  .remind {
+    max-width: 640px; margin: calc(env(safe-area-inset-top) + 8px) auto -8px; padding: 0 16px; display: flex; align-items: center; gap: 4px;
+  }
+  .remind .go { flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: #fef3c7; color: #78350f; font-size: 14px; text-align: left; padding: 8px 12px; }
   .toast {
     position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 144px); z-index: 50; min-height: 48px; border: 0;
     border-radius: 14px; background: var(--text); color: var(--bg); font-weight: 600; max-width: 480px; margin: 0 auto;

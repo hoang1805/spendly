@@ -1,0 +1,58 @@
+import { db, allSettings, setSetting } from './db.js'
+import { today } from './dates.js'
+
+const STORES = ['funds', 'categories', 'transactions', 'recurring', 'pending']
+const LOCK_KEYS = ['pinHash', 'pinSalt', 'webauthnCredentialId', 'faceIdEnabled']
+
+export async function exportData() {
+  const d = await db()
+  const out = { app: 'spendly', version: 1, exportedAt: new Date().toISOString() }
+  for (const s of STORES) out[s] = await d.getAll(s)
+  out.settings = Object.fromEntries(Object.entries(await allSettings()).filter(([k]) => !LOCK_KEYS.includes(k)))
+  return out
+}
+
+export function validateBackup(obj) {
+  const bad = (msg) => { throw new Error(`File sao lưu không hợp lệ: ${msg}`) }
+  if (!obj || typeof obj !== 'object' || obj.app !== 'spendly') bad('không phải file của Spendly')
+  if (obj.version !== 1) bad('phiên bản không được hỗ trợ')
+  for (const s of STORES) if (!Array.isArray(obj[s])) bad(`thiếu dữ liệu "${s}"`)
+  for (const s of STORES) if (obj[s].some((r) => !r || typeof r.id !== 'string')) bad(`dữ liệu "${s}" bị hỏng`)
+  if (obj.transactions.some((t) => !t.kind || !/^\d{4}-\d{2}-\d{2}$/.test(t.date) || !Number.isFinite(t.amount))) bad('giao dịch bị hỏng')
+  if (obj.settings && typeof obj.settings !== 'object') bad('cài đặt bị hỏng')
+}
+
+// Validates first; then replaces all data (keeping the lock) in one transaction.
+export async function importData(obj) {
+  validateBackup(obj)
+  const d = await db()
+  const tx = d.transaction([...STORES, 'settings'], 'readwrite')
+  const ops = []
+  for (const s of STORES) {
+    ops.push(tx.objectStore(s).clear())
+    for (const row of obj[s]) ops.push(tx.objectStore(s).put(row))
+  }
+  const st = tx.objectStore('settings')
+  for (const k of await st.getAllKeys()) if (!LOCK_KEYS.includes(k)) ops.push(st.delete(k))
+  for (const [k, v] of Object.entries(obj.settings ?? {})) if (!LOCK_KEYS.includes(k)) ops.push(st.put(v, k))
+  await Promise.all([...ops, tx.done])
+}
+
+export async function downloadBackup() {
+  const name = `spendly-${today()}.json`
+  const file = new File([JSON.stringify(await exportData())], name, { type: 'application/json' })
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: name })
+    } catch (e) {
+      if (e.name === 'AbortError') return false
+      throw e
+    }
+  } else {
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: name })
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+  await setSetting('lastBackupAt', today())
+  return true
+}

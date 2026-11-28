@@ -2,6 +2,7 @@
   import Icon from '../components/Icon.svelte'
   import EntityEditor from '../components/EntityEditor.svelte'
   import RecurringEditor from '../components/RecurringEditor.svelte'
+  import BackupSection from '../components/BackupSection.svelte'
   import { data, reload, categoryById, fundById } from '../lib/state.svelte.js'
   import { setSetting } from '../lib/db.js'
   import { formatVND } from '../lib/money.js'
@@ -64,7 +65,7 @@
   </div>
 
   <div id="security"></div>
-  <div id="backup"></div>
+  <BackupSection />
 </section>
 
 {#if editing}<EntityEditor kind={editing.kind} item={editing.item} onclose={() => (editing = null)} />{/if}
