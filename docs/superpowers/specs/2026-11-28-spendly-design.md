@@ -69,6 +69,7 @@ Người dùng chọn cách 2.
 - IndexedDB qua thư viện nhỏ `idb`. *Lựa chọn của Claude.*
 - Biểu đồ tròn và cột vẽ bằng SVG tự viết, không dùng thư viện biểu đồ. *Lựa chọn của Claude:* hai biểu đồ đơn giản không đáng thêm một thư viện.
 - Điều hướng bằng một thanh tab dưới cùng (Lịch, Thống kê, Quỹ, Cài đặt) và nút "+" nổi để thêm giao dịch. Không cần router theo URL.
+- Thiết kế UI: dùng skill `ui-ux-pro-max` để chọn style, bảng màu, font, và kiểm tra UX/accessibility. Dùng `ponytail` để giữ code tối giản (người dùng chọn).
 - Test: Vitest cho các hàm logic thuần (ngày, định kỳ, số dư, chia %).
 
 ### Dữ liệu (IndexedDB, mỗi mục là một object store)
@@ -87,7 +88,9 @@ Người dùng chọn cách 2.
 
 ### Dữ liệu mặc định khi mở lần đầu
 
-- Quỹ (kiểu 6 chiếc hũ): Thiết yếu 55%, Tiết kiệm 10%, Giáo dục 10%, Hưởng thụ 10%, Đầu tư 10%, Cho đi 5%.
+- Quỹ: chỉ **một quỹ "Quỹ chung"** (người dùng chọn). Người dùng tự thêm quỹ sau.
+  - Khi chỉ có một quỹ, form khoản thu tự chia toàn bộ vào quỹ đó và ẩn phần chia quỹ.
+  - Từ hai quỹ trở lên mới hiện phần chia quỹ và nút "Chia theo %".
 - Danh mục thu: Lương, Thưởng, Kinh doanh, Được cho, Khác.
 - Danh mục chi: Ăn uống, Đi lại, Nhà cửa, Hóa đơn, Mua sắm, Sức khỏe, Học tập, Giải trí, Hiếu hỉ, Khác.
 - Mỗi cái có emoji và màu riêng. *Lựa chọn của Claude,* người dùng sửa được hết.
