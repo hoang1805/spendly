@@ -2,7 +2,7 @@ import { db, allSettings, setSetting } from './db.js'
 import { today } from './dates.js'
 
 const STORES = ['funds', 'categories', 'transactions', 'recurring', 'pending']
-const LOCK_KEYS = ['pinHash', 'pinSalt', 'webauthnCredentialId', 'faceIdEnabled']
+const LOCK_KEYS = ['pinHash', 'pinSalt', 'webauthnCredentialId', 'faceIdEnabled', 'pinFails', 'pinLockUntil']
 
 export async function exportData() {
   const d = await db()

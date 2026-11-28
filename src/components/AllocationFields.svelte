@@ -1,5 +1,5 @@
 <script>
-  import { formatVND, parseAmount } from '../lib/money.js'
+  import { formatVND, groupDigits, reformatAmountInput } from '../lib/money.js'
   import { splitByPercent, allocationGap } from '../lib/ledger.js'
   let { amount, funds, allocations = $bindable() } = $props()
 
@@ -20,8 +20,8 @@
     <label class="alloc">
       <span class="chip-icon" style:background={f.color + '22'}>{f.icon}</span>
       <span class="name">{f.name}{f.percent ? ` · ${f.percent}%` : ''}</span>
-      <input class="input num" inputmode="numeric" placeholder="0" value={valueOf(f.id) ? valueOf(f.id).toLocaleString('vi-VN') : ''}
-        oninput={(e) => { const v = parseAmount(e.target.value); set(f.id, v); e.target.value = v ? v.toLocaleString('vi-VN') : '' }} />
+      <input class="input num" inputmode="numeric" placeholder="0" value={groupDigits(valueOf(f.id))}
+        oninput={(e) => set(f.id, reformatAmountInput(e.target))} />
     </label>
   {/each}
   <p class="gap num" class:ok={gap === 0} role="status">

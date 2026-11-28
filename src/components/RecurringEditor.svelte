@@ -1,10 +1,11 @@
 <script>
+  import { untrack } from 'svelte'
   import Sheet from './Sheet.svelte'
   import AllocationFields from './AllocationFields.svelte'
   import { data, refreshRecurring } from '../lib/state.svelte.js'
   import { save, deleteRecurring } from '../lib/db.js'
   import { newRuleDefaults } from '../lib/recurring.js'
-  import { parseAmount } from '../lib/money.js'
+  import { groupDigits, reformatAmountInput } from '../lib/money.js'
   import { allocationGap } from '../lib/ledger.js'
   import { today } from '../lib/dates.js'
 
@@ -15,7 +16,7 @@
   let f = $state({
     kind: 'expense', amount: 0, categoryId: null, note: '', fundId: null, allocations: [],
     freq: 'monthly', weekday: 1, day: Number(today().slice(8)), month: Number(today().slice(5, 7)),
-    startDate: today(), endDate: '', active: true, id: crypto.randomUUID(), ...(rule ? $state.snapshot(rule) : {}),
+    startDate: today(), endDate: '', active: true, id: crypto.randomUUID(), ...untrack(() => (rule ? $state.snapshot(rule) : {})),
   })
   f.endDate ??= ''
 
@@ -30,7 +31,8 @@
   const error = $derived(
     !(f.amount > 0) ? 'Nhập số tiền'
     : !f.categoryId ? 'Chọn danh mục'
-    : (f.freq === 'monthly' || f.freq === 'yearly') && !(f.day >= 1 && f.day <= 31) ? 'Ngày phải từ 1 đến 31'
+    : !funds.length ? 'Chưa có quỹ nào đang hiện. Thêm hoặc hiện lại quỹ ở tab Quỹ'
+    : (f.freq === 'monthly' || f.freq === 'yearly') && !(Number.isInteger(Number(f.day)) && f.day >= 1 && f.day <= 31) ? 'Ngày phải từ 1 đến 31'
     : f.endDate && f.endDate < f.startDate ? 'Ngày kết thúc phải sau ngày bắt đầu'
     : splitMode && allocationGap(f.amount, f.allocations) !== 0 ? 'Tổng chia quỹ phải bằng số tiền'
     : '',
@@ -67,8 +69,8 @@
       {/each}
     </div>
     <label class="field"><span>Số tiền (₫)</span>
-      <input class="input num" inputmode="numeric" placeholder="0" value={f.amount ? f.amount.toLocaleString('vi-VN') : ''}
-        oninput={(e) => { f.amount = parseAmount(e.target.value); e.target.value = f.amount ? f.amount.toLocaleString('vi-VN') : '' }} /></label>
+      <input class="input num" inputmode="numeric" placeholder="0" value={groupDigits(f.amount)}
+        oninput={(e) => (f.amount = reformatAmountInput(e.target))} /></label>
     <label class="field"><span>Danh mục</span>
       <select class="input" bind:value={f.categoryId}>{#each cats as c (c.id)}<option value={c.id}>{c.icon} {c.name}</option>{/each}</select></label>
     {#if f.kind === 'expense'}

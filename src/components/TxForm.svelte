@@ -3,7 +3,7 @@
   import AllocationFields from './AllocationFields.svelte'
   import { data, ui, reload } from '../lib/state.svelte.js'
   import { save, remove } from '../lib/db.js'
-  import { parseAmount } from '../lib/money.js'
+  import { groupDigits, reformatAmountInput } from '../lib/money.js'
   import { allocationGap } from '../lib/ledger.js'
 
   const KINDS = [['expense', 'Chi'], ['income', 'Thu'], ['transfer', 'Chuyển quỹ']]
@@ -46,6 +46,7 @@
     if (!f.date) return 'Chọn ngày'
     if (f.kind === 'transfer') return f.fromFundId && f.toFundId && f.fromFundId !== f.toFundId ? '' : 'Chọn hai quỹ khác nhau'
     if (!f.categoryId) return 'Chọn danh mục'
+    if (!funds.length) return 'Chưa có quỹ nào đang hiện. Thêm hoặc hiện lại quỹ ở tab Quỹ'
     if (f.kind === 'expense' && !f.fundId) return 'Chọn quỹ'
     if (splitMode && allocationGap(f.amount, f.allocations) !== 0) return 'Tổng chia quỹ phải bằng số tiền'
     return ''
@@ -85,8 +86,8 @@
       <label class="field">
         <span>Số tiền (₫)</span>
         <input class="input amount num" class:income={f.kind === 'income'} class:expense={f.kind === 'expense'} inputmode="numeric" placeholder="0" autocomplete="off"
-          value={f.amount ? f.amount.toLocaleString('vi-VN') : ''}
-          oninput={(e) => { f.amount = parseAmount(e.target.value); e.target.value = f.amount ? f.amount.toLocaleString('vi-VN') : '' }} />
+          value={groupDigits(f.amount)}
+          oninput={(e) => (f.amount = reformatAmountInput(e.target))} />
       </label>
 
       <label class="field"><span>Ngày</span><input class="input" type="date" bind:value={f.date} required /></label>

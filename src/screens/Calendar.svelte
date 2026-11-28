@@ -48,12 +48,12 @@
     <div><span class="muted">Còn lại</span><b class="num">{formatVND(month.net)}</b></div>
   </div>
 
-  <div class="cal card" ontouchstart={start} ontouchend={end} role="grid" aria-label="Lịch tháng {m}/{y}">
+  <div class="cal card" ontouchstart={start} ontouchend={end} role="group" aria-label="Lịch tháng {m}/{y}">
     {#each ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] as d}<span class="wd">{d}</span>{/each}
     {#each grid as k (k)}
       {@const t = totals[k]}
       <button class="day" class:other={monthOf(k) !== ui.month} class:today={k === todayKey} class:sel={k === ui.selectedDate} onclick={() => pick(k)}
-        aria-label={formatDayTitle(k)} aria-selected={k === ui.selectedDate} role="gridcell">
+        aria-label={formatDayTitle(k)} aria-pressed={k === ui.selectedDate}>
         <span class="n">{Number(k.slice(8))}</span>
         {#if t?.income}<span class="v income">+{shortVND(t.income)}</span>{/if}
         {#if t?.expense}<span class="v expense">-{shortVND(t.expense)}</span>{/if}

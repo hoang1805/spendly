@@ -1,4 +1,5 @@
 <script>
+  import { untrack } from 'svelte'
   import Sheet from './Sheet.svelte'
   import { data, reload } from '../lib/state.svelte.js'
   import { save, remove, isInUse } from '../lib/db.js'
@@ -9,9 +10,10 @@
     '🔌', '💡', '📱', '🌐', '🚕', '⛽', '🚌', '💊', '🏥', '🏋️', '📚', '🎬', '🎮', '🎵', '🐶', '👶', '🎁', '💐', '🤝', '💼', '🏪', '➕']
   const COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647', '#1e40af', '#a16207', '#0891b2', '#64748b']
 
-  const isFund = kind === 'fund'
-  const id = item?.id ?? crypto.randomUUID()
-  let f = $state({ name: item?.name ?? '', icon: item?.icon ?? (isFund ? '💰' : '➕'), color: item?.color ?? COLORS[0], percent: item?.percent ?? '' })
+  // Editors are recreated on each open, so the initial props are all we need.
+  const isFund = untrack(() => kind === 'fund')
+  const id = untrack(() => item?.id) ?? crypto.randomUUID()
+  let f = $state(untrack(() => ({ name: item?.name ?? '', icon: item?.icon ?? (isFund ? '💰' : '➕'), color: item?.color ?? COLORS[0], percent: item?.percent ?? '' })))
   let inUse = $state(true)
   $effect(() => { if (item) isInUse(isFund ? 'fund' : 'category', item.id).then((v) => (inUse = v)) })
 

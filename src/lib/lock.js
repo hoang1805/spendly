@@ -46,3 +46,6 @@ export async function unlockWithFaceId(credentialId) {
     return false
   }
 }
+
+// 5 free wrong attempts, then 30s doubling per extra failure, capped at 15 minutes.
+export const lockoutMs = (fails) => (fails < 5 ? 0 : Math.min(30000 * 2 ** (fails - 5), 15 * 60000))

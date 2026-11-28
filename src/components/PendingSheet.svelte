@@ -4,7 +4,7 @@
   import { data, ui, reload, categoryById } from '../lib/state.svelte.js'
   import { confirmPending, skipPending } from '../lib/db.js'
   import { allocationGap } from '../lib/ledger.js'
-  import { parseAmount, formatVND } from '../lib/money.js'
+  import { formatVND, groupDigits, reformatAmountInput } from '../lib/money.js'
   import { formatDayTitle } from '../lib/dates.js'
 
   const rule = (p) => data.recurring.find((r) => r.id === p.recurringId) ?? {}
@@ -60,8 +60,8 @@
         <span class="t"><b>{c?.name ?? 'Định kỳ'}{r.note ? ` · ${r.note}` : ''}</b><small class="muted">{formatDayTitle(p.dueDate)}</small></span>
         <span class="kind" class:income={r.kind === 'income'} class:expense={r.kind === 'expense'}>{r.kind === 'income' ? 'Thu' : 'Chi'}</span>
       </div>
-      <input class="input num amt" inputmode="numeric" aria-label="Số tiền" value={e.amount ? e.amount.toLocaleString('vi-VN') : ''}
-        oninput={(ev) => { e.amount = parseAmount(ev.target.value); ev.target.value = e.amount ? e.amount.toLocaleString('vi-VN') : '' }} />
+      <input class="input num amt" inputmode="numeric" aria-label="Số tiền" value={groupDigits(e.amount)}
+        oninput={(ev) => (e.amount = reformatAmountInput(ev.target))} />
       {#if e.allocations?.length > 1}
         <AllocationFields amount={e.amount} funds={data.funds.filter((f) => !f.hidden || e.allocations.some((a) => a.fundId === f.id))} bind:allocations={e.allocations} />
       {/if}

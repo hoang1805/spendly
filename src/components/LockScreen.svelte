@@ -1,46 +1,60 @@
 <script>
   import { onMount } from 'svelte'
   import Icon from './Icon.svelte'
-  import { data } from '../lib/state.svelte.js'
-  import { verifyPin, unlockWithFaceId } from '../lib/lock.js'
+  import { data, reload } from '../lib/state.svelte.js'
+  import { setSetting } from '../lib/db.js'
+  import { verifyPin, unlockWithFaceId, lockoutMs } from '../lib/lock.js'
 
   let { onunlock } = $props()
   let pin = $state('')
   let shake = $state(false)
-  let checking = false
   let help = $state(false)
+  let now = $state(Date.now())
   const face = $derived(data.settings.faceIdEnabled && data.settings.webauthnCredentialId)
+  const wait = $derived(Math.max(0, Math.ceil(((data.settings.pinLockUntil ?? 0) - now) / 1000)))
 
+  async function unlock() {
+    if (data.settings.pinFails) await setSetting('pinFails', 0), await setSetting('pinLockUntil', 0), await reload()
+    onunlock()
+  }
+  // Every tap is kept; each check runs on the PIN as it was when that digit was typed.
   async function press(d) {
-    if (checking || pin.length >= 6) return
+    if (wait || shake || pin.length >= 6) return
     pin += d
-    if (pin.length < 4) return
-    checking = true
-    const ok = await verifyPin(pin, { hash: data.settings.pinHash, salt: data.settings.pinSalt })
-    checking = false
-    if (ok) return onunlock()
-    if (pin.length === 6) {
+    const p = pin
+    if (p.length < 4) return
+    if (await verifyPin(p, { hash: data.settings.pinHash, salt: data.settings.pinSalt })) return unlock()
+    if (p.length === 6 && pin === p) {
+      const fails = (data.settings.pinFails ?? 0) + 1
+      await setSetting('pinFails', fails)
+      await setSetting('pinLockUntil', Date.now() + lockoutMs(fails))
+      await reload()
+      now = Date.now()
       shake = true
       setTimeout(() => ((shake = false), (pin = '')), 450)
     }
   }
   async function tryFace() {
-    if (await unlockWithFaceId(data.settings.webauthnCredentialId)) onunlock()
+    if (await unlockWithFaceId(data.settings.webauthnCredentialId)) unlock()
   }
-  onMount(() => { if (face) tryFace() })
+  onMount(() => {
+    if (face) tryFace()
+    const t = setInterval(() => (now = Date.now()), 1000)
+    return () => clearInterval(t)
+  })
 </script>
 
 <div class="lock" role="dialog" aria-modal="true" aria-label="Mở khóa Spendly">
   <Icon name="lock" size={32} />
   <h1>Spendly</h1>
-  <p class="muted">Nhập mã PIN</p>
+  <p class="muted" role="status">{wait ? `Nhập sai nhiều lần. Thử lại sau ${wait} giây` : 'Nhập mã PIN'}</p>
   <div class="dots" class:shake aria-live="polite" aria-label="Đã nhập {pin.length} số">
     {#each Array(6) as _, i}<span class:on={i < pin.length}></span>{/each}
   </div>
   <div class="pad">
-    {#each ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as d}<button onclick={() => press(d)}>{d}</button>{/each}
+    {#each ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as d}<button disabled={!!wait} onclick={() => press(d)}>{d}</button>{/each}
     {#if face}<button class="fn" aria-label="Mở bằng Face ID" onclick={tryFace}><Icon name="face" size={28} /></button>{:else}<span></span>{/if}
-    <button onclick={() => press('0')}>0</button>
+    <button disabled={!!wait} onclick={() => press('0')}>0</button>
     <button class="fn" aria-label="Xóa một số" onclick={() => (pin = pin.slice(0, -1))}><Icon name="left" size={28} /></button>
   </div>
   {#if face}<button class="link" onclick={tryFace}>Mở bằng Face ID</button>{/if}
@@ -65,6 +79,7 @@
   .pad { display: grid; grid-template-columns: repeat(3, 76px); gap: 16px; }
   .pad button { width: 76px; height: 76px; border-radius: 50%; border: 0; background: var(--surface-2); font-size: 28px; font-weight: 500; display: grid; place-items: center; }
   .pad button:active { opacity: 0.6; }
+  .pad button:disabled { opacity: 0.35; }
   .pad .fn { background: transparent; }
   .link { border: 0; background: none; min-height: 44px; color: var(--primary); font-weight: 600; }
   .link.muted { color: var(--muted); font-weight: 500; }

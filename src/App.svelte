@@ -13,7 +13,9 @@
   import Settings from './screens/Settings.svelte'
 
   const TABS = [['calendar', 'Lịch', 'calendar', Calendar], ['stats', 'Thống kê', 'chart', Stats], ['funds', 'Quỹ', 'wallet', Funds], ['settings', 'Cài đặt', 'settings', Settings]]
-  const { needRefresh, updateServiceWorker } = useRegisterSW()
+  let swReg
+  // iOS rarely relaunches home-screen apps, so also check for a new version on every resume.
+  const { needRefresh, updateServiceWorker } = useRegisterSW({ onRegisteredSW: (_url, r) => (swReg = r) })
   let ready = $state(false)
   let remindHidden = $state(false)
   const needBackup = $derived(data.transactions.length > 0 && (!data.settings.lastBackupAt || data.settings.lastBackupAt < addDays(ui.today, -30)))
@@ -31,8 +33,14 @@
       })
     const onVis = () => {
       if (document.visibilityState === 'hidden') {
-        if (data.settings.pinHash) (ui.locked = true), (ui.form = null), (ui.pendingOpen = false)
-      } else refreshToday(), refreshRecurring()
+        // Hide synchronously so the iOS app-switcher snapshot is taken of a blank screen.
+        if (data.settings.pinHash) (document.documentElement.dataset.cover = ''), (ui.locked = true), (ui.form = null), (ui.pendingOpen = false)
+      } else {
+        delete document.documentElement.dataset.cover
+        refreshToday()
+        refreshRecurring()
+        swReg?.update().catch(() => {})
+      }
     }
     document.addEventListener('visibilitychange', onVis)
     return () => document.removeEventListener('visibilitychange', onVis)

@@ -28,7 +28,7 @@
     err = ''
     if (mode !== 'set' && !(await checkCurrent())) return
     if (mode === 'off') {
-      for (const k of ['pinHash', 'pinSalt', 'faceIdEnabled', 'webauthnCredentialId']) await setSetting(k, null)
+      for (const k of ['pinHash', 'pinSalt', 'faceIdEnabled', 'webauthnCredentialId', 'pinFails', 'pinLockUntil']) await setSetting(k, null)
       return done()
     }
     if (!valid(f.pin1)) return (err = 'Mã PIN gồm 4 đến 6 chữ số')

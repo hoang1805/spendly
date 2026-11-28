@@ -1,6 +1,6 @@
 <script>
   import { data, reload } from '../lib/state.svelte.js'
-  import { downloadBackup, importData } from '../lib/backup.js'
+  import { downloadBackup, importData, validateBackup } from '../lib/backup.js'
 
   let busy = $state(false)
   async function exp() {
@@ -10,9 +10,15 @@
   async function imp(e) {
     const file = e.target.files[0]
     e.target.value = ''
-    if (!file || !confirm('Thay toàn bộ dữ liệu hiện tại bằng dữ liệu trong file này?')) return
+    if (!file) return
     try {
-      await importData(JSON.parse(await file.text()))
+      const obj = JSON.parse(await file.text())
+      validateBackup(obj)
+      const at = new Date(obj.exportedAt)
+      const when = isNaN(at) ? 'không rõ ngày' : `ngày ${at.toLocaleDateString('vi-VN')} lúc ${at.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`
+      const msg = `File sao lưu ${when}, gồm ${obj.transactions.length} giao dịch.\n\nThay toàn bộ dữ liệu hiện tại (${data.transactions.length} giao dịch) bằng file này?`
+      if (!confirm(msg)) return
+      await importData(obj)
       await reload()
       alert('Đã nhập dữ liệu.')
     } catch (err) {
