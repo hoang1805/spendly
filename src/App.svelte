@@ -1,1 +1,81 @@
-<h1>Spendly</h1>
+<script>
+  import { onMount } from 'svelte'
+  import { useRegisterSW } from 'virtual:pwa-register/svelte'
+  import { data, ui, init, refreshRecurring } from './lib/state.svelte.js'
+  import Icon from './components/Icon.svelte'
+  import TxForm from './components/TxForm.svelte'
+  import PendingSheet from './components/PendingSheet.svelte'
+  import Calendar from './screens/Calendar.svelte'
+  import Stats from './screens/Stats.svelte'
+  import Funds from './screens/Funds.svelte'
+  import Settings from './screens/Settings.svelte'
+
+  const TABS = [['calendar', 'Lịch', 'calendar', Calendar], ['stats', 'Thống kê', 'chart', Stats], ['funds', 'Quỹ', 'wallet', Funds], ['settings', 'Cài đặt', 'settings', Settings]]
+  const { needRefresh, updateServiceWorker } = useRegisterSW()
+  let ready = $state(false)
+
+  $effect(() => {
+    document.documentElement.dataset.theme = data.settings.theme ?? 'system'
+  })
+
+  onMount(() => {
+    init().then(() => (ready = true))
+    const onVis = () => document.visibilityState === 'visible' && refreshRecurring()
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  })
+
+  const Screen = $derived(TABS.find((t) => t[0] === ui.tab)[3])
+</script>
+
+{#if ready}
+  {#if data.pending.length}
+    <button class="banner" onclick={() => (ui.pendingOpen = true)}>
+      <Icon name="bell" size={18} /> {data.pending.length} khoản định kỳ chờ xác nhận
+    </button>
+  {/if}
+
+  <main><Screen /></main>
+
+  <button class="fab" aria-label="Thêm giao dịch" onclick={() => (ui.form = { kind: 'expense' })}><Icon name="plus" size={28} /></button>
+
+  <nav class="tabs">
+    {#each TABS as [key, label, icon]}
+      <button class:on={ui.tab === key} aria-current={ui.tab === key ? 'page' : undefined} onclick={() => (ui.tab = key)}>
+        <Icon name={icon} /><span>{label}</span>
+      </button>
+    {/each}
+  </nav>
+
+  <TxForm />
+  <PendingSheet />
+
+  {#if $needRefresh}
+    <button class="toast" onclick={() => updateServiceWorker(true)}>Có bản mới, bấm để cập nhật</button>
+  {/if}
+{/if}
+
+<style>
+  main { max-width: 640px; margin: 0 auto; }
+  .tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 6px 8px calc(env(safe-area-inset-bottom) + 4px); background: var(--glass);
+    backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-top: 1px solid var(--border);
+  }
+  .tabs button { min-height: 50px; border: 0; background: none; display: grid; justify-items: center; gap: 2px; color: var(--muted); font-size: 11px; font-weight: 600; }
+  .tabs button.on { color: var(--primary); }
+  .fab {
+    position: fixed; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 76px); z-index: 31; width: 56px; height: 56px; border-radius: 50%;
+    border: 0; background: var(--primary); color: var(--on-primary); display: grid; place-items: center;
+    box-shadow: 0 6px 20px rgba(30, 64, 175, 0.35); transition: transform 0.1s;
+  }
+  .fab:active { transform: scale(0.94); }
+  .banner {
+    position: sticky; top: 0; z-index: 20; width: 100%; min-height: 44px; border: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: calc(env(safe-area-inset-top) + 8px) 16px 8px; background: var(--primary); color: var(--on-primary); font-weight: 600; font-size: 14px;
+  }
+  .toast {
+    position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 144px); z-index: 50; min-height: 48px; border: 0;
+    border-radius: 14px; background: var(--text); color: var(--bg); font-weight: 600; max-width: 480px; margin: 0 auto;
+  }
+</style>

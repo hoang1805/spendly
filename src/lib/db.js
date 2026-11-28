@@ -96,3 +96,9 @@ export async function seedIfEmpty() {
   ]
   await Promise.all([...writes, tx.done])
 }
+
+export async function allSettings() {
+  const d = await db()
+  const [keys, values] = await Promise.all([d.getAllKeys('settings'), d.getAll('settings')])
+  return Object.fromEntries(keys.map((k, i) => [k, values[i]]))
+}
