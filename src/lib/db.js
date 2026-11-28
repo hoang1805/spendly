@@ -79,18 +79,19 @@ export async function confirmPending(pendingId, fields = {}) {
 export const skipPending = (id) => remove('pending', id)
 
 const cat = (kind) => (c, i) => ({ id: crypto.randomUUID(), kind, name: c[0], icon: c[1], color: c[2], hidden: false, order: i })
-const INCOME = [['Lương', '💼', '#16A34A'], ['Thưởng', '🎁', '#CA8A04'], ['Kinh doanh', '🏪', '#0891B2'], ['Được cho', '🤝', '#DB2777'], ['Khác', '➕', '#64748B']]
+// Colours follow the validated categorical order (dataviz reference palette).
+const INCOME = [['Lương', '💼', '#008a17'], ['Thưởng', '🎁', '#f2a600'], ['Kinh doanh', '🏪', '#257de0'], ['Được cho', '🤝', '#ee7fac'], ['Khác', '➕', '#64748b']]
 const EXPENSE = [
-  ['Ăn uống', '🍜', '#EA580C'], ['Đi lại', '🚕', '#0284C7'], ['Nhà cửa', '🏠', '#4F46E5'], ['Hóa đơn', '🧾', '#0D9488'],
-  ['Mua sắm', '🛍️', '#DB2777'], ['Sức khỏe', '💊', '#DC2626'], ['Học tập', '📚', '#7C3AED'], ['Giải trí', '🎬', '#9333EA'],
-  ['Hiếu hỉ', '💐', '#E11D48'], ['Khác', '➕', '#64748B'],
+  ['Ăn uống', '🍜', '#f47230'], ['Đi lại', '🚕', '#257de0'], ['Nhà cửa', '🏠', '#6a4ce2'], ['Hóa đơn', '🧾', '#00b894'],
+  ['Mua sắm', '🛍️', '#ee7fac'], ['Sức khỏe', '💊', '#ec4647'], ['Học tập', '📚', '#f2a600'], ['Giải trí', '🎬', '#008a17'],
+  ['Hiếu hỉ', '💐', '#a16207'], ['Khác', '➕', '#64748b'],
 ]
 
 export async function seedIfEmpty() {
   const tx = (await db()).transaction(['funds', 'categories'], 'readwrite')
   if ((await tx.objectStore('funds').count()) || (await tx.objectStore('categories').count())) return tx.done
   const writes = [
-    tx.objectStore('funds').put({ id: crypto.randomUUID(), name: 'Quỹ chung', icon: '💰', color: '#0F766E', percent: 100, hidden: false, order: 0 }),
+    tx.objectStore('funds').put({ id: crypto.randomUUID(), name: 'Quỹ chung', icon: '💰', color: '#1e40af', percent: 100, hidden: false, order: 0 }),
     ...INCOME.map(cat('income')).map((c) => tx.objectStore('categories').put(c)),
     ...EXPENSE.map(cat('expense')).map((c) => tx.objectStore('categories').put(c)),
   ]
