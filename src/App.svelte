@@ -1,8 +1,10 @@
 <script>
   import { onMount } from 'svelte'
   import { useRegisterSW } from 'virtual:pwa-register/svelte'
-  import { data, ui, init, refreshRecurring, refreshToday } from './lib/state.svelte.js'
+  import { data, ui, init, reload, refreshRecurring, refreshToday } from './lib/state.svelte.js'
   import { addDays } from './lib/dates.js'
+  import { shouldRelock } from './lib/lock.js'
+  import { autoBackupIfDue } from './lib/backup.js'
   import Icon from './components/Icon.svelte'
   import TxForm from './components/TxForm.svelte'
   import PendingSheet from './components/PendingSheet.svelte'
@@ -17,6 +19,10 @@
   // iOS rarely relaunches home-screen apps, so also check for a new version on every resume.
   const { needRefresh, updateServiceWorker } = useRegisterSW({ onRegisteredSW: (_url, r) => (swReg = r) })
   let ready = $state(false)
+  // After the first unlock the app stays mounted under the lock screen, so work in progress survives a relock.
+  let everUnlocked = $state(false)
+  let hiddenAt = null
+  const backup = () => autoBackupIfDue().then(reload).catch(() => {})
   let remindHidden = $state(false)
   const needBackup = $derived(data.transactions.length > 0 && (!data.settings.lastBackupAt || data.settings.lastBackupAt < addDays(ui.today, -30)))
 
@@ -29,14 +35,20 @@
       .catch((e) => alert('Có lỗi khi tải dữ liệu: ' + e.message + '. Bạn có thể nhập lại file sao lưu trong Cài đặt.'))
       .finally(() => {
         ui.locked = !!data.settings.pinHash
+        everUnlocked = !ui.locked
         ready = true
+        backup()
       })
     const onVis = () => {
       if (document.visibilityState === 'hidden') {
         // Hide synchronously so the iOS app-switcher snapshot is taken of a blank screen.
-        if (data.settings.pinHash) (document.documentElement.dataset.cover = ''), (ui.locked = true), (ui.form = null), (ui.pendingOpen = false)
+        hiddenAt = Date.now()
+        if (data.settings.pinHash) document.documentElement.dataset.cover = ''
       } else {
         delete document.documentElement.dataset.cover
+        if (data.settings.pinHash && shouldRelock(hiddenAt, Date.now(), data.settings.lockAfter ?? 60)) ui.locked = true
+        hiddenAt = null
+        backup()
         refreshToday()
         refreshRecurring()
         swReg?.update().catch(() => {})
@@ -50,8 +62,10 @@
 </script>
 
 {#if ready && ui.locked}
-  <LockScreen onunlock={() => (ui.locked = false)} />
-{:else if ready}
+  <LockScreen onunlock={() => ((ui.locked = false), (everUnlocked = true))} />
+{/if}
+{#if ready && everUnlocked}
+<div class="shell" inert={ui.locked} style:visibility={ui.locked ? 'hidden' : null}>
   {#if data.pending.length}
     <button class="banner" onclick={() => (ui.pendingOpen = true)}>
       <Icon name="bell" size={18} /> {data.pending.length} khoản định kỳ chờ xác nhận
@@ -85,6 +99,7 @@
   {#if $needRefresh}
     <button class="toast" onclick={() => updateServiceWorker(true)}>Có bản mới, bấm để cập nhật</button>
   {/if}
+</div>
 {/if}
 
 <style>

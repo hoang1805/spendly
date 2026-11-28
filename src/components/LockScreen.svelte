@@ -45,6 +45,8 @@
 </script>
 
 <div class="lock" role="dialog" aria-modal="true" aria-label="Mở khóa Spendly">
+  <!-- iOS only allows Face ID right after a tap, so the whole background is one big Face ID button. -->
+  {#if face}<button class="tapzone" aria-label="Mở bằng Face ID" onclick={tryFace}></button>{/if}
   <Icon name="lock" size={32} />
   <h1>Spendly</h1>
   <p class="muted" role="status">{wait ? `Nhập sai nhiều lần. Thử lại sau ${wait} giây` : 'Nhập mã PIN'}</p>
@@ -57,7 +59,7 @@
     <button disabled={!!wait} onclick={() => press('0')}>0</button>
     <button class="fn" aria-label="Xóa một số" onclick={() => (pin = pin.slice(0, -1))}><Icon name="left" size={28} /></button>
   </div>
-  {#if face}<button class="link" onclick={tryFace}>Mở bằng Face ID</button>{/if}
+  {#if face}<button class="link" onclick={tryFace}>Chạm vào màn hình để mở bằng Face ID</button>{/if}
   <button class="link muted" onclick={() => (help = !help)}>Quên mã PIN?</button>
   {#if help}
     <p class="help muted">Không thể khôi phục mã PIN. Cách duy nhất: xóa Spendly khỏi màn hình chính, cài lại từ Safari, rồi vào Cài đặt → Sao lưu → Nhập từ file sao lưu gần nhất.</p>
@@ -69,6 +71,10 @@
     position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 12px; padding: calc(env(safe-area-inset-top) + 16px) 24px calc(env(safe-area-inset-bottom) + 16px); color: var(--text);
   }
+  .tapzone { position: absolute; inset: 0; border: 0; background: transparent; z-index: 0; }
+  .lock > :not(.tapzone) { position: relative; z-index: 1; }
+  .lock > :global(svg), h1, p, .dots, .pad { pointer-events: none; }
+  .pad button { pointer-events: auto; }
   h1 { font-size: 24px; }
   p { margin: 0; }
   .dots { display: flex; gap: 14px; margin: 8px 0 16px; }

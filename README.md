@@ -15,6 +15,8 @@ App quản lý thu chi cá nhân, chạy offline trên iPhone. Dữ liệu chỉ
 
 - Dữ liệu **chỉ nằm trong điện thoại**, không gửi đi đâu và không có trên GitHub.
 - **Xóa app khỏi màn hình chính là mất dữ liệu.** Hãy vào Cài đặt, mục Sao lưu, xuất file thường xuyên, rồi lưu file vào app Tệp hoặc iCloud Drive.
+- **Sao lưu tự động qua Telegram** (tùy chọn): vào Cài đặt, mục Sao lưu, bật "Tự động sao lưu qua Telegram" rồi làm theo hướng dẫn tạo bot. iPhone không cho web app chạy ngầm, nên bản sao lưu được gửi khi bạn mở app, nếu đã đến hạn (mỗi ngày hoặc mỗi tuần). Mã bot chỉ lưu trong máy.
+- **Face ID:** iOS chỉ cho gọi Face ID sau khi bạn chạm màn hình, nên ở màn hình khóa hãy chạm vào bất kỳ đâu. Sang app khác rồi quay lại trong thời gian chờ (mặc định 1 phút, chỉnh trong Cài đặt) thì không bị khóa.
 - **Quên mã PIN thì không khôi phục được.** Cách duy nhất là xóa app, cài lại, rồi nhập file sao lưu.
 
 ## Cho người phát triển

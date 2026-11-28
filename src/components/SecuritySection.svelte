@@ -69,7 +69,12 @@
     <p class="muted">Khóa app bằng mã PIN để người khác không xem trộm khi cầm máy của bạn.</p>
     <button class="btn primary wide" onclick={() => open('set')}>Bật khóa bằng mã PIN</button>
   {:else}
-    <p class="muted">App đang được khóa bằng mã PIN. App sẽ khóa lại mỗi khi bạn thoát ra.</p>
+    <p class="muted">App đang được khóa bằng mã PIN. Sang app khác rồi quay lại trong thời gian dưới đây thì không phải mở khóa, và mọi thứ đang làm dở được giữ nguyên.</p>
+    <label class="field after"><span>Khóa lại khi rời app quá</span>
+      <select class="input" value={String(data.settings.lockAfter ?? 60)} onchange={(e) => setSetting('lockAfter', Number(e.target.value)).then(reload)}>
+        {#each [[0, 'Khóa ngay lập tức'], [60, '1 phút'], [300, '5 phút'], [900, '15 phút']] as [v, l]}<option value={String(v)}>{l}</option>{/each}
+      </select>
+    </label>
     {#if canFace}
       <label class="toggle"><input type="checkbox" checked={!!data.settings.faceIdEnabled} onchange={toggleFace} /> Mở khóa bằng Face ID</label>
     {/if}
@@ -111,6 +116,7 @@
   h3 { font-size: 15px; margin-bottom: 8px; }
   p { margin: 0 0 12px; font-size: 14px; }
   .wide { width: 100%; }
+  .after { margin-bottom: 12px; }
   .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; margin-bottom: 8px; }
   .toggle input { width: 22px; height: 22px; }

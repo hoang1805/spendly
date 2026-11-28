@@ -56,3 +56,34 @@ test('rejects rows that would crash the app after import', async () => {
   await expect(importData({ ...d, transactions: [{ id: 't', kind: 'expense', amount: 1, date: '2026-13-01' }] })).rejects.toThrow()
   expect(await all('transactions')).toEqual(before)
 })
+
+test('telegram credentials are not exported and survive import', async () => {
+  await setSetting('tgToken', 'SECRET')
+  await setSetting('tgChatId', 42)
+  const d = await exportData()
+  expect(d.settings.tgToken).toBeUndefined()
+  expect(d.settings.tgChatId).toBeUndefined()
+  await importData(d)
+  expect(await getSetting('tgToken')).toBe('SECRET')
+})
+
+import { autoBackupIfDue } from '../src/lib/backup.js'
+import { vi } from 'vitest'
+
+test('autoBackupIfDue sends once when enabled and due, records errors otherwise', async () => {
+  let sends = 0
+  vi.stubGlobal('fetch', async () => (sends++, { json: async () => ({ ok: true, result: {} }) }))
+  expect(await autoBackupIfDue()).toBe(false) // off
+  await setSetting('autoBackup', true)
+  await setSetting('tgToken', 'T')
+  await setSetting('tgChatId', 1)
+  expect(await autoBackupIfDue()).toBe(true)
+  expect(await autoBackupIfDue()).toBe(false) // not due again today
+  expect(sends).toBe(1)
+  expect(await getSetting('lastBackupAt')).toBeTruthy()
+  await setSetting('lastAutoBackupAt', 0)
+  vi.stubGlobal('fetch', async () => ({ json: async () => ({ ok: false, description: 'Forbidden: bot was blocked by the user' }) }))
+  expect(await autoBackupIfDue()).toBe(false)
+  expect(await getSetting('autoBackupError')).toMatch(/blocked/)
+  vi.unstubAllGlobals()
+})

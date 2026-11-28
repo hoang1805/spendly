@@ -27,3 +27,12 @@ test('lockoutMs: free tries, then 30s doubling, capped at 15 minutes', () => {
   expect(lockoutMs(6)).toBe(60000)
   expect(lockoutMs(20)).toBe(15 * 60000)
 })
+
+import { shouldRelock } from '../src/lib/lock.js'
+
+test('shouldRelock respects the grace period', () => {
+  expect(shouldRelock(1000, 1000, 0)).toBe(true)
+  expect(shouldRelock(0, 59000, 60)).toBe(false)
+  expect(shouldRelock(0, 60000, 60)).toBe(true)
+  expect(shouldRelock(null, 5000, 60)).toBe(false)
+})

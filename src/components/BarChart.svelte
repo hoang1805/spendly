@@ -1,6 +1,6 @@
 <script>
   import { formatVND, shortVND } from '../lib/money.js'
-  let { months } = $props()
+  let { months, onpick } = $props()
   let sel = $state(-1)
 
   const H = 120, BW = 9, STEP = 28, X0 = 6
@@ -30,6 +30,7 @@
 </svg>
 <p class="tip num" aria-live="polite">
   {#if sel >= 0}Tháng {sel + 1}: thu <b class="income">{formatVND(months[sel].income)}</b> · chi <b class="expense">{formatVND(months[sel].expense)}</b>
+    {#if onpick}<button class="more" onclick={() => onpick(sel)}>Xem giao dịch ›</button>{/if}
   {:else}<span class="muted">Chạm vào cột để xem chi tiết</span>{/if}
 </p>
 
@@ -44,4 +45,5 @@
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
   .max { margin-left: auto; font-size: 12px; }
   .tip { margin: 6px 0 0; font-size: 13px; min-height: 20px; }
+  .more { border: 0; background: none; color: var(--primary); font-weight: 600; min-height: 44px; padding: 0 0 0 4px; }
 </style>

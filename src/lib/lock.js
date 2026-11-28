@@ -49,3 +49,6 @@ export async function unlockWithFaceId(credentialId) {
 
 // 5 free wrong attempts, then 30s doubling per extra failure, capped at 15 minutes.
 export const lockoutMs = (fails) => (fails < 5 ? 0 : Math.min(30000 * 2 ** (fails - 5), 15 * 60000))
+
+// Relock only if the app was away at least the grace period (seconds).
+export const shouldRelock = (hiddenAt, now, graceSec) => hiddenAt != null && now - hiddenAt >= graceSec * 1000
